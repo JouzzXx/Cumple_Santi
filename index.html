@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>¡Sorpresa Especial de Capibaras y Hongos!</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Comic Sans MS', 'Chalkboard SE', 'Segoe UI', sans-serif;
+      user-select: none;
+    }
+
+    body {
+      background: linear-gradient(135deg, #a8e6cf, #dcedc1);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    #fireworksCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    #confetti-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 999;
+      overflow: hidden;
+    }
+
+    .confetti-piece {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      top: -20px;
+      opacity: 0.8;
+      animation: fall 4s linear infinite;
+    }
+
+    @keyframes fall {
+      0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+    }
+
+    /* PANTALLA 1: LOGIN CAPIBARA */
+    .login-container {
+      background: white;
+      padding: 25px;
+      border-radius: 20px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+      text-align: center;
+      width: 310px;
+      z-index: 10;
+      border: 4px solid #8d5b4c;
+    }
+
+    .login-logo {
+      width: 75px;
+      height: auto;
+      margin-bottom: 10px;
+      filter: drop-shadow(0 2px 5px rgba(0,0,0,0.15));
+    }
+
+    .login-container h2 {
+      margin-bottom: 15px;
+      color: #3e2723;
+      font-size: 1.3rem;
+    }
+
+    .login-container input {
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 15px;
+      border: 2px solid #ddd;
+      border-radius: 10px;
+      font-size: 22px;
+      text-align: center;
+      letter-spacing: 5px;
+      outline: none;
+    }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+
+    .keypad button {
+      padding: 15px;
+      font-size: 18px;
+      font-weight: bold;
+      border: 1px solid #eee;
+      border-radius: 10px;
+      background: #f8f9fa;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .keypad button:active {
+      background: #ffd3b6;
+    }
+
+    .btn-submit {
+      width: 100%;
+      padding: 12px;
+      background-color: #ff8b94;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .error-msg {
+      color: #ff8b94;
+      font-size: 14px;
+      margin-top: 10px;
+      display: none;
+    }
+
+    /* PANTALLA 2: JUEGO CAPIBARAS Y HONGO */
+    .game-screen {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background-color: #1b262c;
+      z-index: 50;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 40px 20px;
+      color: white;
+      text-align: center;
+      transition: opacity 1s ease;
+    }
+
+    .game-screen h2 {
+      font-size: 1.4rem;
+      color: #ffd3b6;
+      text-shadow: 0 0 12px rgba(255, 211, 182, 0.6);
+      max-width: 500px;
+    }
+
+    .capybaras-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 20px;
+      width: 100%;
+      max-width: 600px;
+      margin-top: auto;
+      margin-bottom: auto;
+    }
+
+    .capybara-target {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 100px;
+      height: 100px;
+      position: relative;
+      transition: transform 0.2s ease;
+    }
+
+    .capybara-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 8px rgba(0,0,0,0.4));
+      pointer-events: none;
+    }
+
+    .capybara-target.highlight {
+      transform: scale(1.15);
+    }
+
+    /* MENSAJE INCORRECTO */
+    .wrong-msg {
+      display: none;
+      position: absolute;
+      top: 15%;
+      background: #ff8b94;
+      color: white;
+      padding: 12px 25px;
+      border-radius: 15px;
+      font-weight: bold;
+      font-size: 1.2rem;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+      animation: pop 0.3s ease;
+      z-index: 150;
+    }
+
+    /* HONGO ARRASTRABLE EN LA ESQUINA */
+    .draggable-mushroom-zone {
+      position: absolute;
+      bottom: 25px;
+      right: 25px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .draggable-mushroom {
+      width: 70px;
+      height: 70px;
+      object-fit: contain;
+      cursor: grab;
+      filter: drop-shadow(0 5px 10px rgba(0,0,0,0.5));
+      touch-action: none;
+      z-index: 100;
+    }
+
+    .draggable-mushroom:active {
+      cursor: grabbing;
+    }
+
+    .hint-text {
+      font-size: 0.85rem;
+      color: #a8e6cf;
+      margin-top: 5px;
+    }
+
+    /* PANTALLA 3: TARJETA FINAL */
+    .card-container {
+      display: none;
+      background: rgba(255, 255, 255, 0.96);
+      padding: 35px 25px;
+      border-radius: 25px;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+      text-align: center;
+      max-width: 520px;
+      width: 90%;
+      position: relative;
+      animation: pop 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      z-index: 10;
+      border: 4px solid #8d5b4c;
+    }
+
+    @keyframes pop {
+      0% { transform: scale(0.5); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .card-container h1 {
+      color: #8d5b4c;
+      font-size: 2.1rem;
+      margin-bottom: 10px;
+    }
+
+    .card-container p {
+      color: #3e2723;
+      font-size: 1.05rem;
+      line-height: 1.4;
+      margin-bottom: 20px;
+    }
+
+    /* ESCENA MESA CON CAPIBARA Y HONGO */
+    .table-scene {
+      position: relative;
+      width: 100%;
+      height: 220px;
+      background: #f1f8e9;
+      border-radius: 15px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+    }
+
+    .items-on-table {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 12px;
+      z-index: 2;
+    }
+
+    .capybara-png {
+      height: 180px;
+      width: auto;
+      filter: drop-shadow(0 5px 5px rgba(0,0,0,0.15));
+      cursor: pointer;
+      transition: transform 0.2s ease;
+    }
+
+    .mushroom-png {
+      height: 85px;
+      width: auto;
+      filter: drop-shadow(0 3px 3px rgba(0,0,0,0.15));
+      margin-right: -5px;
+    }
+
+    .capybara-png:hover {
+      transform: scale(1.08) rotate(-3deg);
+    }
+
+    .capybara-png:active {
+      transform: scale(0.95);
+    }
+
+    .cake { font-size: 5rem; line-height: 1; margin: 0 -5px; }
+    .gift { font-size: 2.8rem; line-height: 1; }
+
+    .table-top {
+      width: 100%;
+      height: 22px;
+      background: #8d5b4c;
+      border-radius: 0 0 15px 15px;
+      z-index: 1;
+    }
+
+    /* ELEMENTOS FLOTANTES EN BORDES */
+    .floating-item {
+      position: absolute;
+      animation: float 3s ease-in-out infinite alternate;
+      z-index: 3;
+    }
+
+    .balloon {
+      font-size: 3rem;
+    }
+
+    .floating-img {
+      width: 55px;
+      height: auto;
+      filter: drop-shadow(0 3px 5px rgba(0,0,0,0.2));
+    }
+
+    .b1 { top: -30px; left: -15px; animation-delay: 0s; }
+    .b2 { top: -35px; right: -20px; animation-delay: 0.5s; }
+    .b3 { top: 25%; left: -35px; animation-delay: 1s; }
+    .b4 { top: 25%; right: -35px; animation-delay: 1.5s; }
+    .b5 { top: -45px; left: 25%; animation-delay: 0.8s; }
+    .b6 { top: -45px; right: 25%; animation-delay: 1.2s; }
+    .b7 { top: 55%; left: -35px; animation-delay: 0.3s; }
+    .b8 { top: 55%; right: -35px; animation-delay: 1.7s; }
+
+    @keyframes float {
+      0% { transform: translateY(0px) rotate(-5deg); }
+      100% { transform: translateY(-18px) rotate(5deg); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- AUDIO -->
+  <audio id="birthdaySong" src="cumpleanos.mp3" preload="auto"></audio>
+  <audio id="capybaraSound" src="capybara-sound.mp3" preload="auto"></audio>
+
+  <canvas id="fireworksCanvas"></canvas>
+  <div id="confetti-container"></div>
+
+  <!-- PANTALLA 1: LOGIN CAPIBARA -->
+  <div class="login-container" id="loginBox">
+    <img src="hongo.png" alt="Hongo" class="login-logo" onerror="this.style.display='none'">
+    <h2>Hogar del Capibara 🌿</h2>
+    
+    <input type="password" id="passwordInput" readonly inputmode="numeric" placeholder="****">
+    
+    <div class="keypad">
+      <button onclick="pressNum('1')">1</button>
+      <button onclick="pressNum('2')">2</button>
+      <button onclick="pressNum('3')">3</button>
+      <button onclick="pressNum('4')">4</button>
+      <button onclick="pressNum('5')">5</button>
+      <button onclick="pressNum('6')">6</button>
+      <button onclick="pressNum('7')">7</button>
+      <button onclick="pressNum('8')">8</button>
+      <button onclick="pressNum('9')">9</button>
+      <button onclick="clearInput()">C</button>
+      <button onclick="pressNum('0')">0</button>
+      <button onclick="backspace()">⌫</button>
+    </div>
+
+    <button class="btn-submit" onclick="checkPassword()">¡Entrar a la Fiesta!</button>
+    <p class="error-msg" id="errorMsg">Clave incorrecta</p>
+  </div>
+
+  <!-- PANTALLA 2: JUEGO CAPIBARAS Y HONGO -->
+  <div class="game-screen" id="gameBox">
+    <h2>🍄 Alimenta al capibara correcta para que te deje pasar 🐾</h2>
+
+    <div class="wrong-msg" id="wrongMsg"> jajaja pendejo 😴</div>
+
+    <div class="capybaras-container">
+      <div class="capybara-target" id="capy1">
+        <img src="capibara1.png" alt="Capibara 1" class="capybara-img" onerror="this.src='capibara.png'">
+      </div>
+
+      <div class="capybara-target" id="capyCorrect">
+        <img src="capibara2.png" alt="Capibara Correcta" class="capybara-img" onerror="this.src='capibara.png'">
+      </div>
+
+      <div class="capybara-target" id="capy3">
+        <img src="capibara3.png" alt="Capibara 3" class="capybara-img" onerror="this.src='capibara.png'">
+      </div>
+    </div>
+
+    <div class="draggable-mushroom-zone">
+      <img src="hongo.png" alt="Hongo Mágico" class="draggable-mushroom" id="dragMushroom">
+      <span class="hint-text">Arrástrame ↗</span>
+    </div>
+  </div>
+
+  <!-- PANTALLA 3: TARJETA FINAL -->
+  <div class="card-container" id="cardBox">
+    <div class="floating-item balloon b1">🎈</div>
+    <img src="capibara1.png" class="floating-item floating-img b2" alt="Capibara 1" onerror="this.style.display='none'">
+    <img src="hongo1.png" class="floating-item floating-img b3" alt="Hongo 1" onerror="this.style.display='none'">
+    <img src="capibara2.png" class="floating-item floating-img b4" alt="Capibara 2" onerror="this.style.display='none'">
+    <div class="floating-item balloon b5">🎈</div>
+    <div class="floating-item balloon b6">🎈</div>
+    <img src="hongo2.png" class="floating-item floating-img b7" alt="Hongo 2" onerror="this.style.display='none'">
+    <img src="capibara3.png" class="floating-item floating-img b8" alt="Capibara 3" onerror="this.style.display='none'">
+
+    <h1>¡Feliz Cumpleaños, Santi! 🍄✨</h1>
+    <p>Quiero agradecerte por haber hecho mucho más fáciles mis primeros días en Guatex. Gracias a ti y a Dani me sentí más cómoda desde el inicio. Eres muy inteligente, aunque a veces no te guste demostrarlo jajaja, pero de verdad tienes muchas capacidades y habilidades para llegar muy lejos 🙌🏻.</p> 
+    <p>También quiero agradecerte por compartir conmigo ese sentido del humor que tenemos, porque sinceramente me divierto mucho a tu lado. 🎉🍊</p>
+    <p>Att: Michelle</p>
+    
+    <div class="table-scene">
+      <div class="items-on-table">
+        <img src="hongo.png" alt="Hongo" class="mushroom-png" onerror="this.style.display='none'">
+        <img src="capibara.png" alt="Capibara" class="capybara-png" onclick="playCapybaraSound()" onerror="this.style.display='none'">
+        <span class="cake">🎂</span>
+        <span class="gift">🎁</span>
+      </div>
+      <div class="table-top"></div>
+    </div>
+  </div>
+
+  <script>
+    const correctPassword = "2005";
+
+    function pressNum(num) {
+      const input = document.getElementById("passwordInput");
+      if (input.value.length < 6) input.value += num;
+    }
+
+    function clearInput() { document.getElementById("passwordInput").value = ""; }
+
+    function backspace() {
+      const input = document.getElementById("passwordInput");
+      input.value = input.value.slice(0, -1);
+    }
+
+    function checkPassword() {
+      const userPassword = document.getElementById("passwordInput").value;
+      const errorMsg = document.getElementById("errorMsg");
+      const loginBox = document.getElementById("loginBox");
+      const gameBox = document.getElementById("gameBox");
+
+      if (userPassword === correctPassword) {
+        loginBox.style.display = "none";
+        gameBox.style.display = "flex";
+        initDragAndDrop();
+      } else {
+        errorMsg.style.display = "block";
+        clearInput();
+      }
+    }
+
+    /* SISTEMA DE ARRASTRE DEL HONGO (MOUSE Y TOUCH) */
+    function initDragAndDrop() {
+      const mushroom = document.getElementById("dragMushroom");
+      const capy1 = document.getElementById("capy1");
+      const capyCorrect = document.getElementById("capyCorrect");
+      const capy3 = document.getElementById("capy3");
+      const wrongMsg = document.getElementById("wrongMsg");
+      const allCapys = [capy1, capyCorrect, capy3];
+      
+      let isDragging = false;
+      let wrongTimeout = null;
+
+      mushroom.addEventListener("mousedown", startDrag);
+      mushroom.addEventListener("touchstart", startDrag, { passive: false });
+
+      function startDrag(e) {
+        isDragging = true;
+        mushroom.style.position = "fixed";
+        mushroom.style.zIndex = "1000";
+        moveAt(e);
+
+        document.addEventListener("mousemove", onMove);
+        document.addEventListener("touchmove", onMove, { passive: false });
+        document.addEventListener("mouseup", endDrag);
+        document.addEventListener("touchend", endDrag);
+      }
+
+      function moveAt(e) {
+        const pageX = e.touches ? e.touches[0].clientX : e.clientX;
+        const pageY = e.touches ? e.touches[0].clientY : e.clientY;
+        mushroom.style.left = pageX - mushroom.offsetWidth / 2 + "px";
+        mushroom.style.top = pageY - mushroom.offsetHeight / 2 + "px";
+      }
+
+      function onMove(e) {
+        if (!isDragging) return;
+        if (e.cancelable) e.preventDefault();
+        moveAt(e);
+
+        const mushroomRect = mushroom.getBoundingClientRect();
+
+        // Resaltar cualquier capibara cuando se pasa sobre ella
+        allCapys.forEach(capy => {
+          const capyRect = capy.getBoundingClientRect();
+          if (checkCollision(mushroomRect, capyRect)) {
+            capy.classList.add("highlight");
+          } else {
+            capy.classList.remove("highlight");
+          }
+        });
+      }
+
+      function endDrag(e) {
+        if (!isDragging) return;
+        isDragging = false;
+
+        document.removeEventListener("mousemove", onMove);
+        document.removeEventListener("touchmove", onMove);
+
+        const mushroomRect = mushroom.getBoundingClientRect();
+        const correctRect = capyCorrect.getBoundingClientRect();
+        const capy1Rect = capy1.getBoundingClientRect();
+        const capy3Rect = capy3.getBoundingClientRect();
+
+        allCapys.forEach(capy => capy.classList.remove("highlight"));
+
+        if (checkCollision(mushroomRect, correctRect)) {
+          // Capibara Correcta
+          mushroom.style.display = "none";
+          wrongMsg.style.display = "none";
+          revealFinalCard();
+        } else if (checkCollision(mushroomRect, capy1Rect) || checkCollision(mushroomRect, capy3Rect)) {
+          // Capibaras Incorrectas
+          showWrongMessage();
+          resetMushroom();
+        } else {
+          // Soltó fuera de cualquier capibara
+          resetMushroom();
+        }
+      }
+
+      function showWrongMessage() {
+        wrongMsg.style.display = "block";
+        if (wrongTimeout) clearTimeout(wrongTimeout);
+        wrongTimeout = setTimeout(() => {
+          wrongMsg.style.display = "none";
+        }, 2000);
+      }
+
+      function resetMushroom() {
+        mushroom.style.position = "static";
+      }
+
+      function checkCollision(r1, r2) {
+        return !(r1.right < r2.left || 
+                 r1.left > r2.right || 
+                 r1.bottom < r2.top || 
+                 r1.top > r2.bottom);
+      }
+    }
+
+    function revealFinalCard() {
+      const gameBox = document.getElementById("gameBox");
+      const cardBox = document.getElementById("cardBox");
+      const song = document.getElementById("birthdaySong");
+
+      gameBox.style.opacity = "0";
+      
+      setTimeout(() => {
+        gameBox.style.display = "none";
+        cardBox.style.display = "block";
+        startConfetti();
+        startFireworks();
+        
+        song.play().catch(e => console.log("Audio bloqueado:", e));
+      }, 800);
+    }
+
+    function playCapybaraSound() {
+      const bgSong = document.getElementById("birthdaySong");
+      const capybaraSong = document.getElementById("capybaraSound");
+
+      bgSong.pause();
+
+      capybaraSong.currentTime = 0;
+      capybaraSong.play().catch(e => console.log("Error al reproducir audio:", e));
+
+      capybaraSong.onended = function() {
+        bgSong.play().catch(e => console.log("Error al reanudar audio:", e));
+      };
+    }
+
+    function startConfetti() {
+      const container = document.getElementById("confetti-container");
+      const colors = ['#a8e6cf', '#dcedc1', '#ffd3b6', '#ff8b94', '#ffffff'];
+
+      for (let i = 0; i < 90; i++) {
+        const confetti = document.createElement('div');
+        confetti.classList.add('confetti-piece');
+        confetti.style.left = Math.random() * 100 + 'vw';
+        confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        confetti.style.animationDelay = Math.random() * 3 + 's';
+        confetti.style.animationDuration = (Math.random() * 2 + 3) + 's';
+        container.appendChild(confetti);
+      }
+    }
+
+    function startFireworks() {
+      const canvas = document.getElementById("fireworksCanvas");
+      const ctx = canvas.getContext("2d");
+      
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      class Particle {
+        constructor(x, y, color) {
+          this.x = x;
+          this.y = y;
+          this.color = color;
+          this.radius = Math.random() * 3 + 1;
+          this.velocity = {
+            x: (Math.random() - 0.5) * 8,
+            y: (Math.random() - 0.5) * 8
+          };
+          this.alpha = 1;
+          this.friction = 0.98;
+          this.gravity = 0.05;
+        }
+
+        draw() {
+          ctx.save();
+          ctx.globalAlpha = this.alpha;
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+          ctx.fillStyle = this.color;
+          ctx.fill();
+          ctx.restore();
+        }
+
+        update() {
+          this.velocity.x *= this.friction;
+          this.velocity.y *= this.friction;
+          this.velocity.y += this.gravity;
+          this.x += this.velocity.x;
+          this.y += this.velocity.y;
+          this.alpha -= 0.015;
+        }
+      }
+
+      let particles = [];
+      const colors = ['#a8e6cf', '#dcedc1', '#ffd3b6', '#ff8b94', '#ffffff'];
+
+      function createExplosion() {
+        const x = Math.random() * canvas.width;
+        const y = Math.random() * (canvas.height * 0.6);
+        const color = colors[Math.floor(Math.random() * colors.length)];
+        for (let i = 0; i < 40; i++) {
+          particles.push(new Particle(x, y, color));
+        }
+      }
+
+      setInterval(createExplosion, 700);
+
+      function animate() {
+        requestAnimationFrame(animate);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.15)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        particles.forEach((particle, index) => {
+          if (particle.alpha > 0) {
+            particle.update();
+            particle.draw();
+          } else {
+            particles.splice(index, 1);
+          }
+        });
+      }
+
+      animate();
+    }
+  </script>
+</body>
+</html>
